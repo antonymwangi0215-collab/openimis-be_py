@@ -21,7 +21,8 @@ service, or tunnel is needed for CI/CD.
 
    Add these repository variables:
 
-   - `NHIMA_HOSTS`: the real backend hostname (required).
+   - `NHIMA_HOSTS`: the real backend hostname (required; may be a repository
+     variable or secret).
    - `NHIMA_PSQL_DB_NAME`: optional; defaults to `openimis`.
    - `NHIMA_PSQL_DB_USER`: optional; defaults to `openimis`.
    - `NHIMA_HTTP_PORT`: optional; defaults to `8000`.

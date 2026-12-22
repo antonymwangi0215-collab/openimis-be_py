@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: self-hosted
+    runs-on: [self-hosted, linux]
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -25,7 +25,7 @@ jobs:
         env:
           NHIMA_SECRET_KEY: ${{ secrets.NHIMA_SECRET_KEY }}
           NHIMA_PSQL_DB_PASSWORD: ${{ secrets.NHIMA_PSQL_DB_PASSWORD }}
-          NHIMA_HOSTS: ${{ vars.NHIMA_HOSTS }}
+          NHIMA_HOSTS: ${{ vars.NHIMA_HOSTS || secrets.NHIMA_HOSTS }}
           NHIMA_PSQL_DB_NAME: ${{ vars.NHIMA_PSQL_DB_NAME }}
           NHIMA_PSQL_DB_USER: ${{ vars.NHIMA_PSQL_DB_USER }}
           NHIMA_HTTP_PORT: ${{ vars.NHIMA_HTTP_PORT }}
@@ -33,7 +33,7 @@ jobs:
           set -euo pipefail
           : "${NHIMA_SECRET_KEY:?Configure repository secret NHIMA_SECRET_KEY}"
           : "${NHIMA_PSQL_DB_PASSWORD:?Configure repository secret NHIMA_PSQL_DB_PASSWORD}"
-          : "${NHIMA_HOSTS:?Configure repository variable NHIMA_HOSTS}"
+          : "${NHIMA_HOSTS:?Configure NHIMA_HOSTS as a repository variable or secret}"
 
           NHIMA_ENV_FILE="$RUNNER_WORKSPACE/.nhima/nhima.env"
           mkdir -p "$(dirname "$NHIMA_ENV_FILE")"
