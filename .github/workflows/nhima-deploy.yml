@@ -1,0 +1,45 @@
+name: Deploy NHIMA backend
+
+on:
+  push:
+    branches:
+      - nhima_dev
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nhima-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build local backend image
+        shell: bash
+        run: |
+          docker build --target app \
+            --build-arg DB_DEFAULT=postgresql \
+            --tag "openimis-be:${GITHUB_SHA}" \
+            --tag openimis-be:nhima_dev .
+
+      - name: Apply database migrations
+        shell: bash
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker compose --env-file /etc/openimis/nhima.env \
+            -f docker-compose.nhima.yml run --rm backend manage migrate --no-input
+
+      - name: Deploy backend
+        shell: bash
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker compose --env-file /etc/openimis/nhima.env \
+            -f docker-compose.nhima.yml up -d --wait

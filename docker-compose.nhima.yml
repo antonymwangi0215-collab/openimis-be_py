@@ -1,0 +1,84 @@
+name: openimis-nhima
+
+services:
+  backend:
+    image: openimis-be:${IMAGE_TAG:?IMAGE_TAG must be set to a built image tag}
+    pull_policy: never
+    command: ["start_wsgi"]
+    restart: unless-stopped
+    env_file:
+      - ${NHIMA_ENV_FILE:-/etc/openimis/nhima.env}
+    environment:
+      DB_DEFAULT: postgresql
+      DB_HOST: db
+      DB_PORT: "5432"
+      OPENSEARCH_HOSTS: http://opensearch:9200
+      CELERY_BROKER_URL: amqp://guest:guest@rabbitmq:5672//
+    ports:
+      - "${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ht/', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PSQL_DB_NAME:?Set PSQL_DB_NAME in /etc/openimis/nhima.env}
+      POSTGRES_USER: ${PSQL_DB_USER:?Set PSQL_DB_USER in /etc/openimis/nhima.env}
+      POSTGRES_PASSWORD: ${PSQL_DB_PASSWORD:?Set PSQL_DB_PASSWORD in /etc/openimis/nhima.env}
+    volumes:
+      - nhima-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  opensearch:
+    image: opensearchproject/opensearch:2.19.1
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      cluster.name: openimis-nhima
+      http.port: "9200"
+      plugins.security.disabled: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    volumes:
+      - nhima-opensearch:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9200/_cluster/health >/dev/null"]
+      interval: 20s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  rabbitmq:
+    image: rabbitmq:3.13-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  nhima-postgres:
+  nhima-opensearch:
