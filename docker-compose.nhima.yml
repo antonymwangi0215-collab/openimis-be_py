@@ -7,7 +7,7 @@ services:
     command: ["start_wsgi"]
     restart: unless-stopped
     env_file:
-      - ${NHIMA_ENV_FILE:-.env}
+      - ${NHIMA_ENV_FILE:?NHIMA_ENV_FILE must point to an external env file}
     environment:
       DB_DEFAULT: postgresql
       DB_HOST: db

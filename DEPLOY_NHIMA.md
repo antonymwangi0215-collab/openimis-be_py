@@ -13,10 +13,21 @@ service, or tunnel is needed for CI/CD.
    dedicated Linux account. Add that account to the Docker group and restart
    the runner service so its process receives the group membership. Docker
    group membership grants root-equivalent access to the host.
-2. Create `/etc/openimis/nhima.env` readable by the runner account. Copy the
-   keys from `.env.nhima.example`, set a long random `SECRET_KEY`, a unique
-   database password, and the real backend hostname in `HOSTS`. Keep the file
-   outside the checkout and out of logs. Do not commit it.
+2. In the repository's **Settings → Secrets and variables → Actions**, add
+   these repository secrets:
+
+   - `NHIMA_SECRET_KEY`: a long random Django secret key.
+   - `NHIMA_PSQL_DB_PASSWORD`: a unique database password.
+
+   Add these repository variables:
+
+   - `NHIMA_HOSTS`: the real backend hostname (required).
+   - `NHIMA_PSQL_DB_NAME`: optional; defaults to `openimis`.
+   - `NHIMA_PSQL_DB_USER`: optional; defaults to `openimis`.
+   - `NHIMA_HTTP_PORT`: optional; defaults to `8000`.
+
+   The workflow writes them to `$RUNNER_WORKSPACE/.nhima/nhima.env`, outside
+   the checkout, with mode `600`. The file is not printed or committed.
 3. Ensure the host firewall allows the chosen `HTTP_PORT` only from the
    intended user network or reverse proxy. The database, OpenSearch and
    RabbitMQ ports are not published on the host.
@@ -29,7 +40,7 @@ service, or tunnel is needed for CI/CD.
    Compose configuration from the checkout with:
 
    ```bash
-   docker compose --env-file /etc/openimis/nhima.env \
+   docker compose --env-file "$RUNNER_WORKSPACE/.nhima/nhima.env" \
      -f docker-compose.nhima.yml config --quiet
    ```
 
@@ -56,14 +67,15 @@ SHA and `nhima_dev` names.
 
 ## Logs and status
 
-Run these commands from the checkout directory on the server:
+Run these commands from the checkout directory on the server, using the
+external env file created by the workflow:
 
 ```bash
-docker compose --env-file /etc/openimis/nhima.env \
+docker compose --env-file "$RUNNER_WORKSPACE/.nhima/nhima.env" \
   -f docker-compose.nhima.yml ps
-docker compose --env-file /etc/openimis/nhima.env \
+docker compose --env-file "$RUNNER_WORKSPACE/.nhima/nhima.env" \
   -f docker-compose.nhima.yml logs --tail=200 backend
-docker compose --env-file /etc/openimis/nhima.env \
+docker compose --env-file "$RUNNER_WORKSPACE/.nhima/nhima.env" \
   -f docker-compose.nhima.yml logs -f backend
 ```
 
@@ -82,7 +94,8 @@ by an existing reverse proxy, check the public HTTPS URL there as well.
 Select a SHA that still exists locally, then run from the checkout directory:
 
 ```bash
-IMAGE_TAG=PREVIOUS_SHA docker compose --env-file /etc/openimis/nhima.env \
+IMAGE_TAG=PREVIOUS_SHA docker compose \
+  --env-file "$RUNNER_WORKSPACE/.nhima/nhima.env" \
   -f docker-compose.nhima.yml up -d --wait
 ```
 
