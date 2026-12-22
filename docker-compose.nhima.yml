@@ -7,7 +7,7 @@ services:
     command: ["start_wsgi"]
     restart: unless-stopped
     env_file:
-      - ${NHIMA_ENV_FILE:-/etc/openimis/nhima.env}
+      - ${NHIMA_ENV_FILE:-.env}
     environment:
       DB_DEFAULT: postgresql
       DB_HOST: db
@@ -38,9 +38,9 @@ services:
     image: postgres:16-bookworm
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${PSQL_DB_NAME:?Set PSQL_DB_NAME in /etc/openimis/nhima.env}
-      POSTGRES_USER: ${PSQL_DB_USER:?Set PSQL_DB_USER in /etc/openimis/nhima.env}
-      POSTGRES_PASSWORD: ${PSQL_DB_PASSWORD:?Set PSQL_DB_PASSWORD in /etc/openimis/nhima.env}
+      POSTGRES_DB: ${PSQL_DB_NAME:?Set PSQL_DB_NAME in .env}
+      POSTGRES_USER: ${PSQL_DB_USER:?Set PSQL_DB_USER in .env}
+      POSTGRES_PASSWORD: ${PSQL_DB_PASSWORD:?Set PSQL_DB_PASSWORD in .env}
     volumes:
       - nhima-postgres:/var/lib/postgresql/data
     healthcheck:
