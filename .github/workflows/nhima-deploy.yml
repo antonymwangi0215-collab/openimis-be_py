@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: [self-hosted, linux]
+    runs-on: self-hosted
     steps:
       - name: Check out source
         uses: actions/checkout@v4
