@@ -33,7 +33,7 @@ jobs:
         env:
           IMAGE_TAG: ${{ github.sha }}
         run: |
-          docker compose --env-file /etc/openimis/nhima.env \
+          docker compose --env-file nhima.env \
             -f docker-compose.nhima.yml run --rm backend manage migrate --no-input
 
       - name: Deploy backend
@@ -41,5 +41,5 @@ jobs:
         env:
           IMAGE_TAG: ${{ github.sha }}
         run: |
-          docker compose --env-file /etc/openimis/nhima.env \
+          docker compose --env-file nhima.env \
             -f docker-compose.nhima.yml up -d --wait
